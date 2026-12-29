@@ -28,30 +28,31 @@ float iRoll = 0, iPitch = 0, lastGx = 0, lastGy = 0;
 unsigned long lastCmd = 0, lastLoop = 0, testUntil = 0;
 
 const char PAGE[] PROGMEM = R"HTML(
-<!doctype html><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no">
-<style>body{font-family:sans-serif;background:#13294b;color:#fff;text-align:center;touch-action:none;user-select:none;margin:8px}
-button{font-size:18px;padding:14px;margin:4px;border:0;border-radius:10px}input[type=range]{width:95%;height:40px}
-.pad{display:inline-grid;grid-template-columns:repeat(3,62px);gap:4px;margin:6px}.pad button{margin:0}input[type=number]{width:60px}</style>
-<button style="width:95%;background:#d92d20;color:#fff" onclick=stop()>STOP</button><br>
-<button onclick=arm()>ARM</button><div id=st>-</div>
-<p>Throttle <b id=tv>0</b><input type=range id=t min=0 max=800 value=0></p>
-<div class=pad><i></i><button data-k=p data-v=10>Fwd</button><i></i><button data-k=r data-v=-10>Left</button><i></i><button data-k=r data-v=10>Right</button><i></i><button data-k=p data-v=-10>Back</button><i></i></div><br>
-<button data-k=y data-v=60>Turn L</button><button data-k=y data-v=-60>Turn R</button>
-<p>Motor test (props OFF)<br><button onclick=mt(1)>M1</button><button onclick=mt(2)>M2</button><button onclick=mt(3)>M3</button><button onclick=mt(4)>M4</button></p>
-<p>P <input type=number id=kp step=0.1 value=1.2> I <input type=number id=ki step=0.1 value=0.8> D <input type=number id=kd step=0.01 value=0.02> <button onclick=tune()>Set</button></p>
+<!doctype html><meta name=viewport content="width=device-width,user-scalable=0">
+<style>body{background:#123;color:#fff;font:16px sans-serif;text-align:center;user-select:none}button{font-size:17px;height:48px;margin:4px;border:0;border-radius:12px;background:#346;color:#fff}.a{width:45%}p{color:#9ab}#v{font-size:28px;color:#fff}#s{background:#234;border-radius:12px;padding:10px}div{display:flex;justify-content:space-around}i{display:block;width:min(43vw,185px);height:min(43vw,185px);border-radius:50%;background:#234;border:2px solid #47a;position:relative;touch-action:none}b{position:absolute;width:36%;height:36%;border-radius:50%;background:#38f;left:32%;top:32%}</style>
+<button class=a style=background:#e33 onclick=stop()>STOP</button><button class=a style=background:#193 onclick=arm()>ARM</button><p id=s><p id=v><div><span><i id=L><b></b></i>Throttle, turn</span><span><i id=R><b></b></i>Move</span></div><p>Motor test, props off<br>
 <script>
-let s={r:0,p:0,y:0},busy=false;const t=document.getElementById('t'),st=document.getElementById('st'),tv=document.getElementById('tv');
-function get(u){const c=new AbortController();setTimeout(()=>c.abort(),400);return fetch(u,{signal:c.signal}).then(r=>r.text())}
-function stop(){t.value=0;tv.textContent=0;get('/stop')}
-function arm(){t.value=0;tv.textContent=0;get('/arm').then(x=>st.textContent=x)}
-function mt(n){get('/test?m='+n).then(x=>st.textContent=x)}
-function tune(){get('/tune?p='+kp.value+'&i='+ki.value+'&d='+kd.value).then(x=>st.textContent=x)}
-t.oninput=()=>tv.textContent=t.value;
-document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=()=>s[b.dataset.k]=+b.dataset.v;
-b.onpointerup=b.onpointercancel=b.onpointerleave=()=>s[b.dataset.k]=0});
-document.onvisibilitychange=()=>{if(document.hidden)stop()};
-setInterval(()=>{if(busy)return;busy=true;get(`/c?t=${t.value}&r=${s.r}&p=${s.p}&y=${s.y}`)
-.then(x=>{st.textContent=x;if(x.startsWith('DISARMED')){t.value=0;tv.textContent=0}}).catch(()=>st.textContent='NO LINK').finally(()=>busy=false)},100);
+var T,A,D=0,r=0,p=0,y=0,w=0,M=Math
+function C(v){return M.max(-1,M.min(1,v))}
+function K(e,x,u){e=e.firstChild.style;e.left=32+x*32+'%';e.top=32-u*32+'%'}
+function Z(){D++;T=0;v.textContent='0%';K(L,0,-1)}
+function J(e,l){var id,a,c,t,d
+function m(g){if(g.pointerId!==id||l&&d!=D)return
+var h=e.clientWidth/3,x=C((g.clientX-a)/h),u=C((c-g.clientY)/h)
+if(M.abs(x)<(l?.25:.1))x=0
+if(l){y=M.round(-60*x);T=M.round(M.max(0,M.min(800,t+800*(c-g.clientY)/e.clientWidth/1.4)));v.textContent=M.round(T/8)+'%';K(e,x,T/400-1)}else{r=M.round(12*x);p=M.round(12*u);K(e,x,u)}}
+e.onpointerdown=g=>{if(id!=null)return;id=g.pointerId;e.setPointerCapture(id);var q=e.getBoundingClientRect()
+a=l?g.clientX:q.x+q.width/2;c=l?g.clientY:q.y+q.height/2;t=T;d=D;m(g)}
+e.onpointermove=m
+e.onlostpointercapture=g=>{if(g.pointerId!==id)return;id=null;if(l){y=0;K(e,0,T/400-1)}else{r=p=0;K(e,0,0)}}}
+J(L,1);J(R);Z()
+function G(u){var c=new AbortController;setTimeout(()=>c.abort(),400);return fetch(u,{signal:c.signal}).then(x=>x.text())}
+function S(x){s.textContent=x}
+function stop(){Z();G('/stop')}
+function arm(){Z();G('/arm').then(S)}
+for(let n=1;n<5;n++){let o=document.createElement('button');o.textContent='M'+n;o.onclick=()=>{G('/test?m='+n).then(S)};document.body.append(o)}
+document.onvisibilitychange=()=>{if(document.hidden)stop()}
+setInterval(()=>{if(w)return;w=1;G('/c?t='+T+'&r='+r+'&p='+p+'&y='+y).then(x=>{S(x);var n=x[0]=="A";if(A&&!n)Z();A=n}).catch(()=>S('NO LINK')).finally(()=>w=0)},100)
 </script>
 )HTML";
 
@@ -95,6 +96,13 @@ bool calibrate() {
 
 void handleCommand() {
   lastCmd = millis();
+  static unsigned long lastPrint = 0;
+  if (millis() - lastPrint >= 300) {          // show phone input on the Serial Monitor
+    lastPrint = millis();
+    Serial.println("INPUT throttle=" + server.arg("t") + " turn=" + server.arg("y") +
+                   " pitch=" + server.arg("p") + " roll=" + server.arg("r") +
+                   (armed ? "  ARMED" : "  DISARMED"));
+  }
   if (armed) {
     throttle = constrain(server.arg("t").toInt(), 0, THROTTLE_MAX);
     cmdRoll  = constrain(server.arg("r").toFloat(), -15.0f, 15.0f);
